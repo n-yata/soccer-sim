@@ -32,6 +32,11 @@ func enter(_params: Dictionary) -> void:
 	_set_state(State.IDLE)
 
 
+## 縦（2026-11-29）: 本体を上、操作の列と主ボタンを下に積む（MatchScreenLayout.apply_orientation）
+func _apply_orientation(portrait: bool) -> void:
+	MatchScreenLayout.apply_orientation(self, portrait)
+
+
 ## 戻る操作は「タイトルへ」と同じ（screen-06-result.md）。
 func handle_back() -> bool:
 	_leave()

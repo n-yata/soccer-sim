@@ -31,7 +31,8 @@ static func build(root: Control, primary_name: String, primary_text: String) -> 
 	score_bug.name = "ScoreBug"
 	top_bar.add_child(score_bug)
 
-	var columns := HBoxContainer.new()
+	# 縦では上下に積むので、向きを変えられる BoxContainer にする（HBoxContainer は横に固定。2026-11-29）
+	var columns := BoxContainer.new()
 	columns.name = "Columns"
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	columns.add_theme_constant_override("separation", 24)
@@ -70,6 +71,18 @@ static func build(root: Control, primary_name: String, primary_text: String) -> 
 	column.add_child(primary)
 	top_bar.add_theme_constant_override("separation", 16)
 	return {"score_bug": score_bug, "top_bar": top_bar, "info": info, "side": side, "primary": primary}
+
+
+## 縦（2026-11-29。screen-common.md §1.2）: 本体を上、操作の列を下に積み、余った高さを2つで分ける（どちらも中身はスクロール）。
+## 主ボタンは操作の列の下端なので、画面の下端に来る。横に戻せば、本体が左・操作の列が右（幅 SIDE_WIDTH）に戻る
+static func apply_orientation(root: Control, portrait: bool) -> void:
+	var columns: BoxContainer = root.find_child("Columns", true, false) as BoxContainer
+	var info_pane: Control = root.find_child("InfoPane", true, false) as Control
+	var column: Control = root.find_child("SideColumn", true, false) as Control
+	columns.vertical = portrait
+	column.custom_minimum_size = Vector2.ZERO if portrait else Vector2(SIDE_WIDTH, 0)
+	for pane: Control in [info_pane, column]:
+		pane.size_flags_vertical = Control.SIZE_EXPAND_FILL if portrait else Control.SIZE_FILL
 
 
 ## 地の色つきのタグ（「GOAL」「HALF TIME」「FULL TIME」）。折り返さない（幅を詰めると1文字ずつ縦に並ぶため）。

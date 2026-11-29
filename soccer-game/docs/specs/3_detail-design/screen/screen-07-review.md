@@ -22,14 +22,14 @@
 ```
 ReviewScreen (Control)
 ├── Header                                  # ScreenHeader（「← 戻る」と「振り返り」）
-│   └── Tabs (TabBar)                       # ヘッダーの右側。エリア別・局面別・得失点・時間帯。各タブの高さ 96px
+│   └── Tabs (TabBar)                       # ヘッダーの右側（縦ではヘッダーの下の TabRow へ移す。2026-11-29。§1.2）。エリア別・局面別・得失点・時間帯。各タブの高さ 96px
 └── Pages (Control)                         # 選んだタブのページだけを表示する
-    ├── AreaPage (HBoxContainer)
+    ├── AreaPage (BoxContainer)              # 縦では作戦ボードを上・凡例を下に積む（2026-11-29）
     │   ├── AreaPitch                       # 本体: TacticsBoard を「集計の表示」に使う（駒は出さず、各エリアに「勝3 負1 膠1」の札）
     │   └── AreaLegend (Label)              # 操作の列: 「勝＝こちらの判断が通った回数（アルゴリズム10）」などの説明
     ├── PhasePage (VBoxContainer)
     │   └── PhaseRows (GridContainer)       # 4局面 × 勝・負・膠着 の表。各行に横棒グラフ。画面の幅いっぱい
-    ├── GoalsPage (HBoxContainer)
+    ├── GoalsPage (BoxContainer)             # 縦では得点の一覧（高さ 320px）を上・その前のターンを下に積む（2026-11-29）
     │   ├── GoalList (ScrollContainer)      # 左（幅 400px）: 得点ごとのカード
     │   │   └── GoalCard × 得点数            # 見出し「▼ 失点 前半 6ターン目（0 − 1）」。押すと右に直前のターンを出す
     │   └── TurnList (ScrollContainer)      # 右（残りの幅）: 選んだ得点の直前のターン

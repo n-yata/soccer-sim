@@ -52,6 +52,11 @@ func enter(_params: Dictionary) -> void:
 	_set_state(State.EDITING)
 
 
+## 縦（2026-11-29）: 本体を上、操作の列と主ボタンを下に積む（MatchScreenLayout.apply_orientation）
+func _apply_orientation(portrait: bool) -> void:
+	MatchScreenLayout.apply_orientation(self, portrait)
+
+
 ## 戻る操作は S-04 と同じ（メニュー・確認が開いていれば閉じ、EDITING ならメニューを開く）。アプリは閉じない。
 func handle_back() -> bool:
 	return _menu_host.handle_back()

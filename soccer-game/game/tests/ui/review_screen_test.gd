@@ -222,3 +222,40 @@ func test_result_review_button_requests_the_review_and_is_disabled_while_leaving
 	assert_bool(screen.review_button().disabled).is_true()
 	screen.review_button().pressed.emit()
 	assert_array(_requested).is_equal([AppScreens.Id.S07_REVIEW, AppScreens.Id.S01_TITLE] as Array[int])
+
+
+## 縦（2026-11-29）: 4つのタブは幅 720px のヘッダーに入らないので、ヘッダーの下の段に置く（横に戻せばヘッダーの右へ戻す）。
+## エリア別は作戦ボードを上・凡例を下、得失点は得点の一覧を上・その前のターンを下に積み、どれも 720×1280 からはみ出さない
+func test_portrait_moves_the_tabs_below_the_header_and_stacks_the_pages() -> void:
+	_finished_match_with_a_goal()
+	var screen: ReviewScreen = _open(REVIEW_SCENE) as ReviewScreen
+	screen.size = Vector2(720, 1280)
+	screen.set_portrait(true)
+	await await_idle_frame()
+	var screen_rect := Rect2(Vector2.ZERO, Vector2(720, 1280))
+	var header: Control = screen.find_child("Header", true, false) as Control
+	var tabs: Control = screen.find_child("Tabs", true, false) as Control
+	assert_float(tabs.get_global_rect().position.y).is_greater_equal(header.get_global_rect().end.y)
+	assert_bool(screen_rect.encloses(tabs.get_global_rect())).is_true()
+	# タブの段の左右は本体と同じ余白（画面の端に付けない）
+	assert_float(tabs.get_global_rect().position.x).is_equal_approx(float(ReviewScreen.PORTRAIT_BODY_SIDE_MARGIN), 0.5)
+	var board: TacticsBoard = screen.area_board()
+	var legend: Control = screen.find_child("AreaLegend", true, false) as Control
+	assert_float(board.get_global_rect().end.y).is_less_equal(legend.get_global_rect().position.y)
+	assert_bool(screen_rect.encloses(board.get_global_rect())).is_true()
+	assert_float(board.size.x).is_greater_equal(TacticsBoard.MIN_CELL.x * PitchArea.LANE_COUNT)
+	screen.select_tab(ReviewScreen.Tab.GOALS)
+	await await_idle_frame()
+	var goal_list: Control = screen.find_child("GoalList", true, false) as Control
+	var turn_list: Control = screen.find_child("TurnList", true, false) as Control
+	assert_float(goal_list.get_global_rect().end.y).is_less_equal(turn_list.get_global_rect().position.y)
+	for control: Control in [goal_list, turn_list]:
+		assert_bool(screen_rect.encloses(control.get_global_rect())).override_failure_message(control.name).is_true()
+	screen.set_portrait(false)
+	screen.size = Vector2(1280, 720)
+	await await_idle_frame()
+	assert_float(tabs.get_global_rect().position.y).is_less(header.get_global_rect().end.y)
+	assert_float(goal_list.get_global_rect().end.x).is_less_equal(turn_list.get_global_rect().position.x)
+	# 得点の一覧の幅・本体の左右の余白も横の値に戻る
+	assert_float(goal_list.size.x).is_greater_equal(ReviewGoalsPage.GOAL_LIST_WIDTH)
+	assert_float(goal_list.get_global_rect().position.x).is_equal_approx(float(ReviewScreen.BODY_SIDE_MARGIN), 0.5)
