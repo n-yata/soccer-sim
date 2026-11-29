@@ -209,3 +209,58 @@ func test_the_tutorial_leaves_the_real_match_alone() -> void:
 		_advance(screen)
 	assert_object(App.match_controller).is_same(original)
 	assert_bool(App.match_controller.is_match_started()).is_false()
+
+
+## 縦（2026-11-29）: 試合画面と同じく作戦ボードを上・操作の列（説明・手・次へ）を下に積み、進み具合と局面のタグはヘッダーの下の段へ移す。
+## OPERATE の段階で、盤面・説明・手・ヘッダーの段が 720×1280 からはみ出さず、判定理由の後の「次へ」も収まる。横に戻せばヘッダーの中に戻る
+func test_portrait_puts_the_board_above_the_coach_and_moves_inside_the_screen() -> void:
+	var screen: TutorialScreen = _open()
+	while _steps()[screen.step_index()].kind != TutorialStepDef.Kind.OPERATE:
+		screen.next_button().pressed.emit()
+	screen.size = Vector2(720, 1280)
+	screen.set_portrait(true)
+	await await_idle_frame()
+	var panel: MatchBoardPanel = screen.board_panel()
+	var header: Control = screen.find_child("Header", true, false) as Control
+	var progress: Control = screen.find_child("StepProgress", true, false) as Control
+	var coach: Control = screen.find_child("Coach", true, false) as Control
+	assert_bool(header.is_ancestor_of(progress)).is_false()
+	assert_float(progress.get_global_rect().position.y).is_greater_equal(header.get_global_rect().end.y)
+	assert_float(panel.board().get_global_rect().end.y).is_less_equal(coach.get_global_rect().position.y)
+	assert_float(panel.board().get_global_rect().size.y).is_greater_equal(TacticsBoard.MIN_CELL.y * PitchArea.ZONE_COUNT)
+	var screen_rect := Rect2(Vector2.ZERO, Vector2(720, 1280))
+	for control: Control in [panel.board(), header, progress, screen.find_child("PhaseTag", true, false) as Control, coach,
+			panel.choice_panel()]:
+		assert_bool(screen_rect.encloses(control.get_global_rect())).override_failure_message(control.name).is_true()
+	assert_float(screen.get_combined_minimum_size().y).is_less_equal(1280.0)
+	_play_current_step(screen)
+	await await_idle_frame()
+	for control: Control in [screen.next_button(), screen.find_child("RevealBanner", true, false) as Control]:
+		assert_bool(screen_rect.encloses(control.get_global_rect())).override_failure_message(control.name).is_true()
+	screen.set_portrait(false)
+	screen.size = Vector2(1280, 720)
+	await await_idle_frame()
+	assert_bool(header.is_ancestor_of(progress)).is_true()
+	assert_float(panel.board().get_global_rect().end.x).is_less_equal(screen.next_button().get_global_rect().position.x)
+
+
+## 縦: 最後の段階は単純化の一覧（1列）を上・説明と「完了」を下に積み、「完了」は画面の下端に来る。横に戻せば2列で左右に並ぶ
+func test_portrait_stacks_the_scope_list_above_the_complete_button() -> void:
+	var screen: TutorialScreen = _open()
+	while screen.step_index() < _steps().size() - 1:
+		_advance(screen)
+	assert_bool(screen.is_scope_shown()).is_true()
+	screen.size = Vector2(720, 1280)
+	screen.set_portrait(true)
+	await await_idle_frame()
+	var list: Control = screen.find_child("ScopeList", true, false) as Control
+	var complete: Button = screen.complete_button()
+	assert_int(screen.scope_list().columns).is_equal(1)
+	assert_float(list.get_global_rect().end.y).is_less_equal(complete.get_global_rect().position.y)
+	assert_bool(Rect2(Vector2.ZERO, Vector2(720, 1280)).encloses(complete.get_global_rect())).is_true()
+	assert_float(complete.get_global_rect().end.y).is_greater(1280.0 - 48.0)
+	screen.set_portrait(false)
+	screen.size = Vector2(1280, 720)
+	await await_idle_frame()
+	assert_int(screen.scope_list().columns).is_equal(2)
+	assert_float(list.get_global_rect().end.x).is_less_equal(complete.get_global_rect().position.x)

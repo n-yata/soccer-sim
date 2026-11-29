@@ -94,6 +94,11 @@ func value_texts() -> Array[String]:
 	return [_bgm_value.text, _se_value.text]
 
 
+## 幅を max_width までに縮める（上限は WIDTH）。縦の画面（幅 720px）に収めるため（2026-11-29。screen-common.md §1.2）。
+func fit_width(max_width: float) -> void:
+	custom_minimum_size = Vector2(minf(WIDTH, max_width), 0)
+
+
 func _on_volume_changed(value: float, is_bgm: bool) -> void:
 	if is_bgm:
 		_settings.bgm_volume = value / 100.0

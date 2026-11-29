@@ -55,7 +55,16 @@ Godot の画面の拡大縮小は、プロジェクト設定で次のように�
   余った高さを2つで分ける（どちらも中身はスクロール）。主ボタンは操作の列の下端なので画面の下端に来る（`MatchScreenLayout.apply_orientation`）
 - S-07（振り返り。2026-11-29）: 4つのタブは幅 720px のヘッダーに入らないので、ヘッダーの下の段（`TabRow`。左右の余白 16px）へ移す。
   本体の左右の余白を 16px にし、エリア別は作戦ボードを上・凡例を下、得失点は得点の一覧（高さ 320px）を上・その前のターンを下に積む
-- 縦の配置をまだ持たない画面（S-08〜S-12）は、横の配置のまま縦の画面に出る（順に足す）
+- S-08（チュートリアル。2026-11-29）: S-03 と同じく外周の左右の余白を 16px にし、作戦ボードを上・操作の列（説明の吹き出し・手・次へ）を
+  下に積む（`MatchBoardPanel.set_portrait`）。ヘッダーの右の部品（進み具合・局面のタグ・両者の選択の帯）は、ヘッダーの下の段
+  （`HeaderSecondRow`。高さ 72px）へ移し、両者の選択の帯は段の幅に収まらない分を省略する。最後の段階は単純化の一覧（1列）を上・説明と「完了」を下に積む
+- S-09（理解度チェック。2026-11-29）: 学習目標の一覧を1列にし、問題は場面の図（650×456）を上・操作の列（問題・選択肢・解説・主ボタン）を
+  下に積む。操作の列が余った高さを受ける。本体の左右の余白は 16px
+- S-10（表現範囲）・S-11（戦績）・S-12（設定）（2026-11-29）: 左右の余白を 16px にする。S-10 は単純化の一覧を1列、S-11 は通算を上・
+  一覧を下に積み（一覧が余った高さを受ける）、S-12 は設定の中身の幅を 688px（720 − 16 × 2）に縮める
+- 画面の上に重ねる部品（`ModalOverlay`。確認ダイアログ・試合中のメニュー・設定・ライセンス・手の詳細・メモ。2026-11-29）: 画面の向きを
+  受け取らない（`AppScreen` ではない）ので、枠の幅を親（画面）の幅から決める。枠の幅 ＝ min(720px, 親の幅 − 16px × 2)。親の大きさが
+  変わったときと開くときに当て直す。重ねて開く設定は、中の設定の幅も枠の中に収める
 
 | 用途 | 最小の大きさ | 根拠 |
 |---|---|---|
@@ -191,7 +200,7 @@ Android のタッチと PC のマウスで同じ処理が動くように、入�
 | `ConfirmDialog` | `ask(message: String, ok_label: String, cancel_label: String)`、`cancel()`（「やめる」と同じ。戻る操作で使う） | `answered(ok: bool)` | 画面の上に重ねる。1つの画面で同時に1つだけ。閉じてから `answered` を出す（受けた側が続けて別の確認を出せるように）。コードで組む（シーンを持たない。2026-10-29） |
 | `MatchMenu` | `open(has_unsaved_progress: bool)`、`close()`、`handle_back() -> bool`（確認・メニューのいちばん上を閉じたら `true`） | `settings_requested`、`suspend_requested`、`closed` | 試合中の画面（S-03〜S-05）のメニュー。本書で追加（`component-design.md` §5.5 に反映）。「設定」「中断してタイトルへ」「閉じる」。直前の保存に失敗していたら、「中断してタイトルへ」で警告つきの確認を出す（成功していれば確認なし。中断は試合を消さないため）。「設定」は設定の作業まで「設定（準備中）」で押せない（`settings_requested` はまだ出さない。2026-10-29） |
 | `MatchMenuHost` | `MatchMenuHost.new(screen: Control, top_bar: HBoxContainer, can_open: Callable)`、`open()`、`handle_back() -> bool` | — | S-03〜S-05 の「≡」（96×96px。上部バーの先頭）と `MatchMenu` の持ち方をまとめた部品（`RefCounted`）。`can_open` が偽の間は開かない。「中断してタイトルへ」で `suspend_to_title()` を呼ぶ。戻る操作は、開いていれば閉じ、閉じていれば開く（いつも `true`）（2026-10-29） |
-| `ModalOverlay` | — | — | `ConfirmDialog`・`MatchMenu` の土台。画面全体を暗い幕（テーマの型 `DialogPanel` の色 `dim`）で覆って下の入力を止め、中央の枠（`DialogPanel`。幅 720px）に中身を並べる。幕の外を押しても閉じない。幕はマウスとタッチしか止めないので、開いたら中の最初のボタンへフォーカスを移し、フォーカスが外へ出たら戻す（キー操作で下の画面を押せないように）（2026-10-29） |
+| `ModalOverlay` | — | — | `ConfirmDialog`・`MatchMenu` の土台。画面全体を暗い幕（テーマの型 `DialogPanel` の色 `dim`）で覆って下の入力を止め、中央の枠（`DialogPanel`。幅 720px。縦の画面では左右に 16px を空けて縮める。§1.2）に中身を並べる。幕の外を押しても閉じない。幕はマウスとタッチしか止めないので、開いたら中の最初のボタンへフォーカスを移し、フォーカスが外へ出たら戻す（キー操作で下の画面を押せないように）（2026-10-29） |
 | `SettingsPanel` | `show_settings(settings: UserSettings)` | `changed(settings: UserSettings)`（値が動くたび）、`committed(settings: UserSettings)`（スライダーを離したとき・ドラッグでない変更（キー操作・押した位置へ飛ぶ）のとき・トグルを切り替えたとき。2026-10-29 の設定の作業で、閉じるときの保存をやめ、ドラッグでない変更をその場で保存する形にした）、`license_requested` | S-12 の本体と、試合中のメニューから重ねて開く設定の両方で使う。音量のオーディオバスへの反映は、`changed` のたびにこの部品が行う（どちらの画面で開いても同じに効く。反映のしかたは [`screen-12-settings.md`](./screen-12-settings.md)「音量の反映」）。保存は、開いた側が `committed` を受けて `App.user_data.save_settings()` を呼ぶ。本書で追加（同上） |
 | `MatchBoardPanel` | `bind(controller: MatchController, show_next: bool = true)`（画面の `enter` で1回だけ。2回目以降は何もしない）、`set_options_filter(actions: Array[String])`（チュートリアルの段階で選べる手を絞る。空なら絞らない）、`set_interactive(enabled: bool)`（偽なら `ChoicePanel` と主ボタンを隠し、盤面を見せるだけにする）、`side_top_slot()`・`side_bottom_slot()`（操作の列の上端・下端に部品を置く入れ物。チュートリアルの説明の吹き出しと「次へ」。2026-10-29）、`start_turn()`、`set_show_hints(is_on: bool)`（ヒント表示。OFF なら `user_hints()` を呼ばない。手を選んでいる間に変えたら、選択を保って描き直す。設計の `refresh_hints()` を、パネルが `App.user_data` を読まずに済むよう値を受け取る形にした。2026-10-29） | `turn_ready_to_leave`、`turn_started(snapshot: BoardSnapshot)`、`reveal_started(reveal: RevealView)`、`result_shown(snapshot: BoardSnapshot)`（画面側の上部バーを描き直すため） | 試合画面の盤面・手の選択・判定理由をまとめた部品。手の選択から判定理由の表示までの状態（`SELECT_ACTION`〜`SHOW_RESULT`）と、`controller` の `turn_resolved` の受信はこの部品が持つ。判定理由を出した後、`show_next` が真なら主ボタンを「次のターンへ」にして、押されたら `turn_ready_to_leave` を出す。偽なら主ボタンを隠し、判定理由を出した時点で `turn_ready_to_leave` を出す（S-08。「次へ」は画面側のボタン）。左の本体に `TacticsBoard`、右の操作の列に `ChoicePanel`・判定理由・主ボタンを置く。S-03 と S-08 で共用。ルートは `Control`（3D 演出の `ReplayLayer` は 2026-10-23 にやめた） |
 | `PhaseBanner` | `follow(phase: GameEnums.Phase)`、`forget()`、`show_phase(phase)`、`dismiss()`、`is_showing()` | — | 局面の帯（S-03・S-08。2026-11-07）。`follow` は前に渡された局面と変わっていれば帯を出し、変わらなければ消す（最初の局面・`forget` の後は出さない）。画面の真ん中を横切り、1.2 秒で消え、タップを受けない。見た目は `screen-03-match.md` のノード構成 |

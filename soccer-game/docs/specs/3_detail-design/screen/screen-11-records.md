@@ -22,7 +22,7 @@
 ```
 RecordsScreen (Control)
 ├── Header                                  # ScreenHeader（「← 戻る」と「戦績」）
-├── Columns (HBoxContainer)                 # 1件以上のとき
+├── Columns (BoxContainer)                  # 1件以上のとき。縦では通算を上・一覧を下に積む（2026-11-29。screen-common.md §1.2）
 │   ├── TotalsCard (VBoxContainer)          # 左（幅 440px）: 通算。「勝ち 5」「引き分け 2」「負け 3」を縦に並べる（数字は Barlow Condensed 52px）
 │   └── RecordList (ScrollContainer)        # 右（残りの幅）: 新しい順
 │       └── RecordRows (VBoxContainer)

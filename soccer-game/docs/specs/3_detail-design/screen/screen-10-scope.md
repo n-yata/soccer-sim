@@ -23,11 +23,11 @@
 ScopeScreen (Control)
 ├── Header                                  # ScreenHeader（「← 戻る」と「ゲームの表現範囲」）
 └── Scroll (ScrollContainer)                # 縦にスクロール
-    └── (MarginContainer)                   # 外周の余白 24px
+    └── (MarginContainer)                   # 外周の余白 24px（縦では左右 16px。2026-11-29）
         └── Body (VBoxContainer)            # 間隔 20px
             ├── Lead (Label)                # 「このゲームが表現していないこと」
             ├── LeadText (Label)            # 1文の説明
-            └── SimplificationList          # common/simplification_list.gd（スクリプトの部品。S-08 の最後の段階と共用）。2列
+            └── SimplificationList          # common/simplification_list.gd（スクリプトの部品。S-08 の最後の段階と共用）。2列（縦では1列。2026-11-29）
                 └── SimplificationCard × 件数   # 「SIM-01 縦方向のライン調整」／「ゲームでは: …」／「実戦では: …」（caution の色）
 ```
 

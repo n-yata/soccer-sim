@@ -16,6 +16,11 @@ const NEXT_HEIGHT: float = 112.0
 ## 上下の余白（S-03 と同じ。6列の作戦ボードの最小の高さ 600px を入れるため。screen-common.md §1.1）
 const VERTICAL_MARGIN: int = 12
 const STAGE_HEIGHT: float = 600.0
+const SIDE_MARGIN: int = 24
+## 縦の画面の左右の余白（S-03 と同じ。幅 720px から作戦ボードの最小の幅を取るため。screen-common.md §1.2）
+const PORTRAIT_SIDE_MARGIN: int = 16
+## 縦でヘッダーの下に置く段の高さ（S-03 の上部バーの2段目と同じ）
+const PORTRAIT_SECOND_ROW_HEIGHT: float = 72.0
 
 var _controller: MatchController
 var _steps: Array[TutorialStepDef] = []
@@ -23,6 +28,10 @@ var _index: int = 0
 var _can_next: bool = false
 
 var _header: ScreenHeader
+var _margin: MarginContainer
+## ヘッダーの右の部品（進み具合・局面のタグ・両者の選択の帯）。縦ではヘッダーの下の段へ移す
+var _header_right: HBoxContainer
+var _header_second_row: HBoxContainer
 var _progress: ProgressBar
 var _phase_tag: Label
 var _reveal_banner: Label
@@ -30,7 +39,10 @@ var _panel: MatchBoardPanel
 var _coach: PanelContainer
 var _coach_text: Label
 var _next_button: Button
-var _scope_view: HBoxContainer
+## 最後の段階の一覧と操作の列を並べる箱（横は左右・縦は上下。2026-11-29）
+var _scope_view: BoxContainer
+var _scope_scroll: ScrollContainer
+var _scope_side: Control
 var _scope_list: SimplificationList
 var _scope_text: Label
 var _complete_button: Button
@@ -241,6 +253,29 @@ func _on_turn_ready_to_leave() -> void:
 	_set_can_next(true)
 
 
+## 縦（2026-11-29）: 試合画面（S-03）と同じく作戦ボードを上・操作の列（説明・手・次へ）を下に積み、ヘッダーの右の部品は
+## ヘッダーの下の段へ移す（幅 720px のヘッダーに画面名と並べると入らない）。両者の選択の帯は、段の幅に収まらない分を省略する。
+## 最後の段階は、単純化の一覧（1列）を上・説明と「完了」を下に積む。配置だけを組み替え、段階の進み具合は変えない。
+func _apply_orientation(portrait: bool) -> void:
+	if portrait:
+		_header_right.reparent(_header_second_row, false)
+	else:
+		# ヘッダーの行の末尾（画面名との間を空ける Spacer の後）へ戻す
+		_header_right.reparent(_header.get_node("Row"), false)
+	_header_second_row.visible = portrait
+	_header_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL if portrait else Control.SIZE_FILL
+	_reveal_banner.clip_text = portrait
+	_reveal_banner.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS if portrait else TextServer.OVERRUN_NO_TRIMMING
+	_reveal_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL if portrait else Control.SIZE_FILL
+	for side: String in ["left", "right"]:
+		_margin.add_theme_constant_override("margin_" + side, PORTRAIT_SIDE_MARGIN if portrait else SIDE_MARGIN)
+	_panel.set_portrait(portrait)
+	_scope_view.vertical = portrait
+	_scope_side.custom_minimum_size = Vector2.ZERO if portrait else Vector2(MatchBoardPanel.SIDE_WIDTH, 0)
+	_scope_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL if portrait else Control.SIZE_FILL
+	_scope_list.set_portrait(portrait)
+
+
 # --- 骨組み ---
 
 func _build() -> void:
@@ -249,17 +284,25 @@ func _build() -> void:
 	margin.name = "Layout"
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, 24)
+		margin.add_theme_constant_override("margin_" + side, SIDE_MARGIN)
 	for side: String in ["top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, VERTICAL_MARGIN)
 	add_child(margin)
+	_margin = margin
 	var layout := VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 0)
 	margin.add_child(layout)
 	_header = HEADER_SCENE.instantiate() as ScreenHeader
 	_header.name = "Header"
 	layout.add_child(_header)
-	_header.add_to_right(_build_header_right())
+	_header_right = _build_header_right()
+	_header.add_to_right(_header_right)
+	# 縦のヘッダーの下の段。横では空で隠す
+	_header_second_row = HBoxContainer.new()
+	_header_second_row.name = "HeaderSecondRow"
+	_header_second_row.custom_minimum_size = Vector2(0, PORTRAIT_SECOND_ROW_HEIGHT)
+	_header_second_row.visible = false
+	layout.add_child(_header_second_row)
 
 	var stage := Control.new()
 	stage.name = "Stage"
@@ -333,8 +376,8 @@ func _build_coach() -> void:
 
 
 ## 最後の段階: 本体に単純化の一覧（2列）、操作の列に説明と下端の「完了」。
-func _build_scope_view() -> HBoxContainer:
-	var view := HBoxContainer.new()
+func _build_scope_view() -> BoxContainer:
+	var view := BoxContainer.new()
 	view.name = "ScopeView"
 	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	view.add_theme_constant_override("separation", 24)
@@ -344,12 +387,14 @@ func _build_scope_view() -> HBoxContainer:
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	view.add_child(scroll)
+	_scope_scroll = scroll
 	_scope_list = SimplificationList.new()
 	scroll.add_child(_scope_list)
 	var side := VBoxContainer.new()
 	side.name = "ScopeSide"
 	side.custom_minimum_size = Vector2(MatchBoardPanel.SIDE_WIDTH, 0)
 	view.add_child(side)
+	_scope_side = side
 	_scope_text = MatchScreenLayout.text(side, "ScopeText", &"")
 	_scope_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_complete_button = Button.new()

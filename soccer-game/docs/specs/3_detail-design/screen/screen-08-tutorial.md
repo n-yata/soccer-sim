@@ -21,18 +21,20 @@
 
 ```
 TutorialScreen (Control)
-├── Layout (VBoxContainer)                  # 外周の余白 左右 24px・上下 12px（S-03 と同じ盤面を使うため。screen-common.md §1.1。2026-10-25）
+├── Layout (VBoxContainer)                  # 外周の余白 左右 24px（縦では 16px。2026-11-29）・上下 12px（S-03 と同じ盤面を使うため。screen-common.md §1.1。2026-10-25）
 │   ├── Header                              # ScreenHeader（左は「やめる」、その右に「チュートリアル 3／10」）
-│   │   ├── StepProgress (ProgressBar)      # 段階の進み具合。ヘッダーの右側
-│   │   ├── PhaseTag (Label)                # 局面のタグ（S-03 と同じ表示）。盤面を出す段階だけ。陣形・方式はパネルの SetupCard に出る
-│   │   └── RevealBanner (VBoxContainer)    # 両者の選択の帯（S-03 と同じ2段。FR-09）。開示から次の段階まで PhaseTag の代わりに出す
+│   │   └── HeaderRight (HBoxContainer)     # ヘッダーの右側（縦ではヘッダーの下の HeaderSecondRow（高さ 72px）へ移す。2026-11-29。screen-common.md §1.2）
+│   │       ├── StepProgress (ProgressBar)  # 段階の進み具合
+│   │       ├── PhaseTag (Label)            # 局面のタグ（S-03 と同じ表示）。盤面を出す段階だけ。陣形・方式はパネルの SetupCard に出る
+│   │       └── RevealBanner (VBoxContainer) # 両者の選択の帯（S-03 と同じ2段。FR-09）。開示から次の段階まで PhaseTag の代わりに出す
+│   ├── HeaderSecondRow (HBoxContainer)     # 縦のときだけ出す（横では空で隠す）
 │   └── Stage (Control)                     # 高さ 600px（6列の作戦ボードの最小の高さ。2026-10-25 に 576px から変更）。段階の種類で中身を切り替える
 │       ├── MatchView                       # 盤面を出す段階: MatchBoardPanel（S-03 の BoardPanel と同じ部品）
 │       │   ├── （SideTopSlot に）Coach (PanelContainer)    # 説明文の吹き出し。地 surface、左に accent の縦線
 │       │   │   └── CoachText (RichTextLabel)              # 段階の説明文。強調は accent。長いときは吹き出しの中でスクロール
 │       │   └── （SideBottomSlot に）NextButton (Button)    # 「次へ」。高さ 112px、列の幅いっぱい
-│       └── ScopeView (HBoxContainer)       # 最後の段階
-│           ├── ScopeList (ScrollContainer) # 本体: 単純化の一覧（SimplificationList。S-10 と同じカード、2列）
+│       └── ScopeView (BoxContainer)        # 最後の段階。縦では一覧を上・ScopeSide を下に積む（2026-11-29）
+│           ├── ScopeList (ScrollContainer) # 本体: 単純化の一覧（SimplificationList。S-10 と同じカード、2列。縦では1列）
 │           └── ScopeSide (VBoxContainer)   # 操作の列: 説明文と、下端の「完了」（高さ 112px）
 ├── PhaseBanner (PanelContainer)            # 局面の帯（S-03 と同じ部品。common/phase_banner.gd。2026-11-08）。前の段階と局面が変わった段階の始めに出し、1.2 秒で消える
 └── ConfirmDialog                           # やめるかの確認

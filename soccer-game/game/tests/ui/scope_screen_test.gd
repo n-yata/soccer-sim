@@ -75,3 +75,19 @@ func test_back_goes_to_the_title() -> void:
 
 func test_the_scope_screen_is_registered() -> void:
 	assert_bool(MainShell.has_screen(AppScreens.Id.S10_SCOPE)).is_true()
+
+
+## 縦（2026-11-29）: 単純化の一覧は1列にし、カードは左右に 16px を空けて幅 720px に収める。横に戻せば2列
+func test_portrait_lists_the_simplifications_in_one_column_inside_the_width() -> void:
+	var screen: ScopeScreen = _open()
+	screen.size = Vector2(720, 1280)
+	screen.set_portrait(true)
+	await await_idle_frame()
+	var list: SimplificationList = screen.simplification_list()
+	assert_int(list.columns).is_equal(1)
+	for card: Node in list.get_children():
+		var rect: Rect2 = (card as Control).get_global_rect()
+		assert_float(rect.position.x).override_failure_message(card.name).is_greater_equal(16.0)
+		assert_float(rect.end.x).override_failure_message(card.name).is_less_equal(720.0 - 16.0)
+	screen.set_portrait(false)
+	assert_int(list.columns).is_equal(2)

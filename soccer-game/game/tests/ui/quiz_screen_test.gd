@@ -234,3 +234,34 @@ func test_opening_again_does_not_duplicate_cards() -> void:
 
 func test_the_quiz_screen_is_registered() -> void:
 	assert_bool(MainShell.has_screen(AppScreens.Id.S09_QUIZ)).is_true()
+
+
+## 縦（2026-11-29）: 学習目標の一覧は1列。問題は場面の図を上・問題と選択肢（操作の列）を下に積み、「回答する」は画面の下端に来る。
+## どれも 720×1280 からはみ出さない。横に戻せば左右に並び、操作の列の幅も横の値に戻る
+func test_portrait_stacks_the_scene_above_the_question() -> void:
+	var screen: QuizScreen = _open()
+	screen.size = Vector2(720, 1280)
+	screen.set_portrait(true)
+	await await_idle_frame()
+	var screen_rect := Rect2(Vector2.ZERO, Vector2(720, 1280))
+	var list: GridContainer = screen.find_child("ListView", true, false) as GridContainer
+	assert_int(list.columns).is_equal(1)
+	var cards: Array[Button] = screen.goal_cards()
+	for card: Button in cards:
+		assert_bool(screen_rect.encloses(card.get_global_rect())).override_failure_message(card.name).is_true()
+	var enabled: Array[Button] = cards.filter(func(card: Button) -> bool: return not card.disabled)
+	enabled[0].pressed.emit()
+	await await_idle_frame()
+	var pitch: Control = screen.find_child("ScenePitch", true, false) as Control
+	var side: Control = screen.find_child("SideColumn", true, false) as Control
+	var action: Control = screen.find_child("ActionButton", true, false) as Control
+	assert_float(pitch.get_global_rect().end.y).is_less_equal(side.get_global_rect().position.y)
+	for control: Control in [pitch, side, action]:
+		assert_bool(screen_rect.encloses(control.get_global_rect())).override_failure_message(control.name).is_true()
+	assert_float(action.get_global_rect().end.y).is_greater(1280.0 - 48.0)
+	screen.set_portrait(false)
+	screen.size = Vector2(1280, 720)
+	await await_idle_frame()
+	assert_float(pitch.get_global_rect().end.x).is_less_equal(side.get_global_rect().position.x)
+	assert_float(side.size.x).is_greater_equal(MatchScreenLayout.SIDE_WIDTH)
+	assert_int(list.columns).is_equal(2)

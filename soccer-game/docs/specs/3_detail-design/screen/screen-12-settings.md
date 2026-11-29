@@ -22,7 +22,7 @@
 ```
 SettingsScreen (Control)
 ├── Header                                  # ScreenHeader（「← 戻る」と「設定」）
-└── SettingsPanel                           # common/settings_panel.tscn（試合中のメニューから重ねて開く設定と共用）。画面の中央、幅 720px
+└── SettingsPanel                           # common/settings_panel.tscn（試合中のメニューから重ねて開く設定と共用）。画面の中央、幅 720px（縦では 688px。SettingsPanel.fit_width。2026-11-29）
     ├── BgmRow (VBoxContainer)              # 「BGM 音量」＋ HSlider（0〜100、刻み 5）＋数値
     ├── SeRow (VBoxContainer)               # 「効果音音量」＋ HSlider ＋数値
     ├── HintRow (HBoxContainer)             # 「ヒント表示」＋ CheckButton ＋説明「手を選ぶときに、各エリアの人数差とカバーの有無を表示します」

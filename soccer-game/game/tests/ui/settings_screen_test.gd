@@ -137,3 +137,20 @@ func test_the_settings_screen_is_registered() -> void:
 
 func _user_dir() -> String:
 	return create_temp_dir("settings_screen/user_%d" % _test_count)
+
+
+## 縦（2026-11-29）: 設定の中身（横では幅 720px）を、左右に 16px を空けて幅 720px の画面に収める。横に戻せば 720px
+func test_portrait_fits_the_panel_inside_the_screen_width() -> void:
+	var screen: SettingsScreen = _open()
+	screen.size = Vector2(720, 1280)
+	screen.set_portrait(true)
+	await await_idle_frame()
+	var panel: SettingsPanel = screen.panel()
+	var rect: Rect2 = panel.get_global_rect()
+	assert_float(rect.position.x).is_greater_equal(16.0)
+	assert_float(rect.end.x).is_less_equal(720.0 - 16.0)
+	assert_bool(rect.encloses(panel.license_button().get_global_rect())).is_true()
+	screen.set_portrait(false)
+	screen.size = Vector2(1280, 720)
+	await await_idle_frame()
+	assert_float(panel.size.x).is_equal(SettingsPanel.WIDTH)

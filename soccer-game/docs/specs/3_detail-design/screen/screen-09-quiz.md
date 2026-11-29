@@ -22,9 +22,9 @@
 ```
 QuizScreen (Control)
 ├── Header                                  # ScreenHeader（「← 戻る」と、一覧では「理解度チェック」、問題では「LG-2　1／2」）
-├── ListView (GridContainer)                # 学習目標の一覧。2列×2行で画面の幅いっぱい
+├── ListView (GridContainer)                # 学習目標の一覧。2列×2行で画面の幅いっぱい（縦では1列。2026-11-29）
 │   └── GoalCard × 4                        # Button。「LG-1 位置的・数的優位を見つける」＋「2問中 2問正解」／「未回答」
-└── QuestionView (HBoxContainer)            # 問題の表示（screen-common.md §1.1 の本体と操作の列）
+└── QuestionView (BoxContainer)             # 問題の表示（screen-common.md §1.1 の本体と操作の列）。縦では場面の図を上・操作の列を下に積む（2026-11-29。§1.2）
     ├── ScenePane (VBoxContainer)           # 本体
     │   ├── ScenePitch                      # MiniPitch（両チームの人数・ボール。横5レーン×縦6列、上が敵陣。1マス 130×76。2026-10-31）
     │   └── SceneInfo (Label)               # 「自分: ゾーン・保持型　相手: ゾーン・カウンター型　ボール: 中盤（敵陣）・左HS」。MutedLabel

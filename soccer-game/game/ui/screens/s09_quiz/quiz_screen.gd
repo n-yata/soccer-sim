@@ -16,6 +16,11 @@ const CHOICE_HEIGHT: float = 96.0
 const ANSWER_TEXT: String = "回答する"
 const NEXT_TEXT: String = "次の問題"
 const LIST_TEXT: String = "一覧へ"
+const SIDE_MARGIN: int = 24
+## 縦の画面の左右の余白（screen-common.md §1.2）
+const PORTRAIT_SIDE_MARGIN: int = 16
+## 学習目標の一覧の列数（縦の画面では1列）
+const LIST_COLUMNS: int = 2
 
 var _state: State = State.LIST
 ## 選んだ学習目標の問題（quiz.json の並び順）
@@ -26,7 +31,10 @@ var _picked: String = ""
 
 var _header: ScreenHeader
 var _list_view: GridContainer
-var _question_view: HBoxContainer
+var _margin: MarginContainer
+## 場面の図と操作の列を並べる箱（横は左右・縦は上下。2026-11-29）
+var _question_view: BoxContainer
+var _side_column: Control
 var _scene_pitch: MiniPitch
 var _scene_info: Label
 var _question_text: Label
@@ -60,6 +68,17 @@ func handle_back() -> bool:
 	else:
 		_show_list()
 	return true
+
+
+## 縦（2026-11-29）: 学習目標の一覧を1列にし、場面の図を上・操作の列（問題・選択肢・解説・主ボタン）を下に積む。
+## 操作の列が余った高さを受け、主ボタンは画面の下端に来る。場面の図（650×456）は幅 688px に入る。左右の余白を詰める。
+func _apply_orientation(portrait: bool) -> void:
+	_list_view.columns = 1 if portrait else LIST_COLUMNS
+	_question_view.vertical = portrait
+	_side_column.custom_minimum_size = Vector2.ZERO if portrait else Vector2(MatchScreenLayout.SIDE_WIDTH, 0)
+	_side_column.size_flags_vertical = Control.SIZE_EXPAND_FILL if portrait else Control.SIZE_FILL
+	for side_name: String in ["left", "right"]:
+		_margin.add_theme_constant_override("margin_" + side_name, PORTRAIT_SIDE_MARGIN if portrait else SIDE_MARGIN)
 
 
 func state() -> State:
@@ -253,21 +272,22 @@ func _build() -> void:
 	var margin := MarginContainer.new()
 	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for side_name: String in ["left", "right", "bottom", "top"]:
-		margin.add_theme_constant_override("margin_" + side_name, 24)
+		margin.add_theme_constant_override("margin_" + side_name, SIDE_MARGIN)
 	layout.add_child(margin)
+	_margin = margin
 	var views := Control.new()
 	views.name = "Views"
 	margin.add_child(views)
 
 	_list_view = GridContainer.new()
 	_list_view.name = "ListView"
-	_list_view.columns = 2
+	_list_view.columns = LIST_COLUMNS
 	_list_view.add_theme_constant_override("h_separation", 24)
 	_list_view.add_theme_constant_override("v_separation", 24)
 	_list_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	views.add_child(_list_view)
 
-	_question_view = HBoxContainer.new()
+	_question_view = BoxContainer.new()
 	_question_view.name = "QuestionView"
 	_question_view.add_theme_constant_override("separation", 24)
 	_question_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -299,6 +319,7 @@ func _build_side_column() -> void:
 	column.custom_minimum_size = Vector2(MatchScreenLayout.SIDE_WIDTH, 0)
 	column.add_theme_constant_override("separation", 16)
 	_question_view.add_child(column)
+	_side_column = column
 	_side_scroll = ScrollContainer.new()
 	_side_scroll.name = "SideScroll"
 	_side_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL

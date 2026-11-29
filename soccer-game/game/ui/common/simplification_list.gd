@@ -1,15 +1,16 @@
 ## 単純化カタログの一覧（screen-common.md §5 の SimplificationList。FR-23）。チュートリアルの最後の段階と、ゲームの表現範囲（S-10）で
-## 共用する。1件を1枚のカード（名前・ゲームでの扱い・実戦では）にし、2列に並べる。値は LibraryService.simplifications()。
+## 共用する。1件を1枚のカード（名前・ゲームでの扱い・実戦では）にし、2列（縦の画面では1列）に並べる。値は LibraryService.simplifications()。
 class_name SimplificationList
 extends GridContainer
 
 const IN_GAME_PREFIX: String = "ゲームでは: "
 const IN_REAL_PREFIX: String = "実戦では: "
+const COLUMNS: int = 2
 
 
 func _init() -> void:
 	name = "SimplificationList"
-	columns = 2
+	columns = COLUMNS
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_theme_constant_override("h_separation", 16)
 	add_theme_constant_override("v_separation", 16)
@@ -18,6 +19,11 @@ func _init() -> void:
 ## カードの見出し「SIM-01 縦方向のライン調整」。
 static func title_of(simplification: SimplificationDef) -> String:
 	return "%s %s" % [simplification.id, simplification.name]
+
+
+## 縦の画面（幅 720px）では1列にする（2列ではカードの文が細切れになる。2026-11-29）。
+func set_portrait(portrait: bool) -> void:
+	columns = 1 if portrait else COLUMNS
 
 
 func show_items(simplifications: Array[SimplificationDef]) -> void:

@@ -7,10 +7,13 @@ extends Control
 const PANEL_WIDTH: float = 720.0
 ## ボタンの高さ（screen-common.md §1.1 の押せる大きさ 96px 以上）
 const BUTTON_HEIGHT: float = 96.0
+## 縦の画面（幅 720px）で枠の左右に空ける余白（screen-common.md §1.2。縦の画面の外周と同じ）
+const EDGE_MARGIN: float = 16.0
 
 ## 中身を並べる場所（継承したクラスが組み立てる）
 var body: VBoxContainer
 var _dim: ColorRect
+var _panel_box: PanelContainer
 
 
 func _init() -> void:
@@ -32,6 +35,7 @@ func _init() -> void:
 	panel.theme_type_variation = &"DialogPanel"
 	panel.custom_minimum_size = Vector2(PANEL_WIDTH, 0)
 	center.add_child(panel)
+	_panel_box = panel
 	body = VBoxContainer.new()
 	body.name = "Body"
 	body.add_theme_constant_override("separation", 24)
@@ -41,6 +45,28 @@ func _init() -> void:
 func _ready() -> void:
 	_dim.color = get_theme_color(&"dim", &"DialogPanel")
 	get_viewport().gui_focus_changed.connect(_on_focus_changed)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		_fit_width()
+
+
+## 枠の幅を親（画面）の幅に合わせる（2026-11-29）。横（幅 1280px 以上）では PANEL_WIDTH のまま、縦（幅 720px）では左右に
+## EDGE_MARGIN を空けて縮める。重ねる部品は AppScreen ではなく画面の向きを受け取らないので、向きではなく親の幅から決める。
+## 閉じている間に親の大きさが変わっても取りこぼさないよう、開くときにも当て直す。
+func _fit_width() -> void:
+	if not is_inside_tree():
+		return
+	# 親の大きさが決まる前（幅 0）に呼ばれても、最小の幅を負にしない
+	var room: float = maxf(get_parent_area_size().x - EDGE_MARGIN * 2.0, 0.0)
+	_panel_box.custom_minimum_size = Vector2(minf(PANEL_WIDTH, room), 0)
+	_fit_content(room - _panel_box.get_theme_stylebox(&"panel").get_minimum_size().x)
+
+
+## 枠の中で中身に使える幅（画面に収まる上限）が決まった。中身が自分の幅を持つ部品（重ねて開く設定）が上書きする。
+func _fit_content(_max_width: float) -> void:
+	pass
 
 
 func is_open() -> bool:
@@ -53,6 +79,7 @@ func is_open() -> bool:
 func _show_overlay() -> void:
 	if get_parent() != null:
 		get_parent().move_child(self, -1)
+	_fit_width()
 	visible = true
 	focus_first()
 

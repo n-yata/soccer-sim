@@ -30,6 +30,11 @@ func _init() -> void:
 	add_child(_license)
 
 
+## 中の設定（横では幅 720px）を、縦では枠の中に収まる幅に縮める（2026-11-29。横の上限は SettingsPanel.WIDTH のまま）。
+func _fit_content(max_width: float) -> void:
+	_panel.fit_width(max_width)
+
+
 func open(settings: UserSettings) -> void:
 	_show_hints = settings.show_hints
 	_panel.show_settings(settings)
