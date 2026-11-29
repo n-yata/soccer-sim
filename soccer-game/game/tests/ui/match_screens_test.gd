@@ -601,3 +601,33 @@ func test_portrait_fits_a_16_9_screen_with_cutout_margins() -> void:
 		assert_bool(screen_rect.encloses(control.get_global_rect())).override_failure_message(control.name).is_true()
 	assert_float(screen.get_combined_minimum_size().y).is_less_equal(screen.size.y)
 
+
+## 縦（2026-11-29）: 試合の合間・試合後の画面（S-04・S-05・S-06。共通の骨組み MatchScreenLayout）は、左の本体を上、
+## 右の操作の列を下に積み、主ボタンは画面の下端に置く。本体・操作の列・主ボタンは 720×1280 からはみ出さない。横に戻せば左右に並ぶ
+func test_portrait_stacks_the_info_above_the_side_column_on_the_between_screens() -> void:
+	var cases: Array[Array] = [
+		[ScreenTestHelper.Stop.STYLE_CHANGE, "res://ui/screens/s04_style_change/style_change_screen.tscn", "KickOffButton"],
+		[ScreenTestHelper.Stop.HALFTIME, "res://ui/screens/s05_halftime/halftime_screen.tscn", "SecondHalfButton"],
+		[ScreenTestHelper.Stop.OVER, "res://ui/screens/s06_result/result_screen.tscn", "TitleButton"],
+	]
+	for case: Array in cases:
+		_match_at(case[0] as ScreenTestHelper.Stop)
+		var screen: AppScreen = _open(case[1] as String)
+		screen.size = Vector2(720, 1280)
+		screen.set_portrait(true)
+		await await_idle_frame()
+		var info: Control = screen.find_child("InfoPane", true, false) as Control
+		var side: Control = screen.find_child("SideColumn", true, false) as Control
+		var primary: Control = screen.find_child(case[2] as String, true, false) as Control
+		var message: String = case[1] as String
+		assert_float(info.get_global_rect().end.y).override_failure_message(message).is_less_equal(side.get_global_rect().position.y)
+		var screen_rect := Rect2(Vector2.ZERO, Vector2(720, 1280))
+		for control: Control in [info, side, primary]:
+			assert_bool(screen_rect.encloses(control.get_global_rect())).override_failure_message(message + " " + control.name).is_true()
+		assert_float(primary.get_global_rect().end.y).override_failure_message(message).is_greater(1280.0 - 48.0)
+		screen.set_portrait(false)
+		screen.size = Vector2(1280, 720)
+		await await_idle_frame()
+		assert_float(info.get_global_rect().end.x).override_failure_message(message).is_less_equal(side.get_global_rect().position.x)
+		# 操作の列の幅も横の値（MatchScreenLayout.SIDE_WIDTH）に戻る
+		assert_float(side.size.x).override_failure_message(message).is_greater_equal(MatchScreenLayout.SIDE_WIDTH)

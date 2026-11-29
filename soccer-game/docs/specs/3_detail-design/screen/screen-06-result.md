@@ -32,6 +32,9 @@ ResultScreen (Control)
     └── TitleButton (Button)                # 「タイトルへ」。高さ 112px。縁取りだけ。列の下端
 ```
 
+- 縦（2026-11-29。`screen-common.md` §1.2）: 本体を上、操作の列を下に積む（S-04・S-05 と同じ `MatchScreenLayout.apply_orientation`）。
+  「振り返り」「タイトルへ」は画面の下端に来る
+
 ## 画面の状態
 
 | 状態 | 押せるもの |

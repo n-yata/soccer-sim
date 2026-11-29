@@ -22,7 +22,7 @@
 ```
 StyleChangeScreen (Control)
 ├── TopBar (HBoxContainer)                  # S-03 と同じ（MenuButton・ScoreBug）
-├── Columns (HBoxContainer)                 # screen-common.md §1.1 の本体と操作の列
+├── Columns (BoxContainer)                  # screen-common.md §1.1 の本体と操作の列。縦では上下に積む（2026-11-29。§1.2）
 │   ├── InfoPane (ScrollContainer)          # 本体。縦にスクロール
 │   │   └── Body (VBoxContainer)            # 間隔 24px
 │   │       ├── GoalBanner (Label)          # 「GOAL」タグ＋「CPU が得点しました」。地 accent のタグ

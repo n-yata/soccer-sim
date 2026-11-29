@@ -11,6 +11,9 @@ const HEADER_SCENE: PackedScene = preload("res://ui/common/screen_header.tscn")
 const TAB_NAMES: Array[String] = ["エリア別", "局面別", "得失点", "時間帯"]
 const SIDE_WIDTH: float = 480.0
 const TAB_HEIGHT: float = 96.0
+## 本体の左右の外周の余白。縦は、幅 720px から作戦ボードの最小の幅（680px）を取るため詰める（2026-11-29）
+const BODY_SIDE_MARGIN: int = 24
+const PORTRAIT_BODY_SIDE_MARGIN: int = 16
 
 var _tab: Tab = Tab.AREA
 
@@ -23,6 +26,12 @@ var _area_board: TacticsBoard
 var _phase_page: ReviewPhasePage
 var _goals_page: ReviewGoalsPage
 var _segment_list: VBoxContainer
+## 縦・横で組み替える部分（2026-11-29）
+## 縦でタブを置く段（ヘッダーの下。左右の余白を本体とそろえる）。横では空で隠す
+var _tab_row: MarginContainer
+var _body: MarginContainer
+var _area_page: BoxContainer
+var _area_legend: Label
 
 
 func _init() -> void:
@@ -121,6 +130,23 @@ func _go_back() -> void:
 	App.request_screen(AppScreens.Id.S06_RESULT)
 
 
+## 縦（2026-11-29。screen-common.md §1.2）: 4つのタブは幅 720px のヘッダーに入らないので、ヘッダーの下の段へ移す。
+## エリア別は作戦ボードを上・凡例を下に、得失点は得点の一覧を上・その前のターンを下に積む。横に戻せばタブをヘッダーの右へ戻す
+func _apply_orientation(portrait: bool) -> void:
+	if portrait:
+		_tabs.reparent(_tab_row, false)
+	else:
+		# ヘッダーの行の末尾（画面名との間を空ける Spacer の後）へ戻す
+		_tabs.reparent(_header.get_node("Row"), false)
+	_tab_row.visible = portrait
+	for side_name: String in ["left", "right"]:
+		_body.add_theme_constant_override("margin_" + side_name, PORTRAIT_BODY_SIDE_MARGIN if portrait else BODY_SIDE_MARGIN)
+	_area_page.vertical = portrait
+	_area_legend.custom_minimum_size = Vector2.ZERO if portrait else Vector2(SIDE_WIDTH, 0)
+	_area_board.size_flags_vertical = Control.SIZE_EXPAND_FILL if portrait else Control.SIZE_FILL
+	_goals_page.set_portrait(portrait)
+
+
 # --- 骨組み ---
 
 func _build() -> void:
@@ -143,14 +169,21 @@ func _build() -> void:
 		_tabs.add_tab(tab_name)
 	_tabs.tab_changed.connect(func(tab: int) -> void: select_tab(tab as Tab))
 	_header.add_to_right(_tabs)
+	_tab_row = MarginContainer.new()
+	_tab_row.name = "TabRow"
+	for side_name: String in ["left", "right"]:
+		_tab_row.add_theme_constant_override("margin_" + side_name, PORTRAIT_BODY_SIDE_MARGIN)
+	_tab_row.visible = false
+	layout.add_child(_tab_row)
 
 	var body := MarginContainer.new()
 	body.name = "Body"
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for side_name: String in ["left", "right", "bottom"]:
-		body.add_theme_constant_override("margin_" + side_name, 24)
+		body.add_theme_constant_override("margin_" + side_name, BODY_SIDE_MARGIN)
 	body.add_theme_constant_override("margin_top", 0)
 	layout.add_child(body)
+	_body = body
 	_message_label = MatchScreenLayout.text(body, "MessageLabel", &"SectionTitleLabel")
 	_message_label.visible = false
 	_pages = Control.new()
@@ -165,7 +198,8 @@ func _build() -> void:
 
 
 func _build_area_page() -> Control:
-	var page := HBoxContainer.new()
+	# 縦では上下に積むので、向きを変えられる BoxContainer にする（2026-11-29）
+	var page := BoxContainer.new()
 	page.name = "AreaPage"
 	page.add_theme_constant_override("separation", 24)
 	_area_board = TacticsBoard.new()
@@ -179,6 +213,8 @@ func _build_area_page() -> Control:
 	legend.custom_minimum_size = Vector2(SIDE_WIDTH, 0)
 	legend.size_flags_horizontal = Control.SIZE_FILL
 	legend.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_area_page = page
+	_area_legend = legend
 	return page
 
 
