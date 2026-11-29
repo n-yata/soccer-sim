@@ -129,3 +129,25 @@ func test_scrolling_to_the_bottom_adds_the_next_page() -> void:
 	assert_float(bar.max_value).is_greater(bar.page)
 	bar.value = bar.max_value
 	assert_int(screen.row_count()).is_equal(RecordsScreen.PAGE_SIZE + 3)
+
+
+## 縦（2026-11-29）: 通算を上・一覧を下に積み、一覧が余った高さを受ける。どちらも 720×1280 からはみ出さない。横に戻せば左右に並ぶ
+func test_portrait_stacks_the_totals_above_the_list() -> void:
+	_add(1, 2, 1)
+	_add(2, 0, 0)
+	var screen: RecordsScreen = _open()
+	screen.size = Vector2(720, 1280)
+	screen.set_portrait(true)
+	await await_idle_frame()
+	var totals: Control = screen.find_child("TotalsCard", true, false) as Control
+	var list: Control = screen.find_child("RecordList", true, false) as Control
+	assert_float(totals.get_global_rect().end.y).is_less_equal(list.get_global_rect().position.y)
+	var screen_rect := Rect2(Vector2.ZERO, Vector2(720, 1280))
+	for control: Control in [totals, list]:
+		assert_bool(screen_rect.encloses(control.get_global_rect())).override_failure_message(control.name).is_true()
+	assert_float(list.size.y).is_greater(totals.size.y)
+	screen.set_portrait(false)
+	screen.size = Vector2(1280, 720)
+	await await_idle_frame()
+	assert_float(totals.get_global_rect().end.x).is_less_equal(list.get_global_rect().position.x)
+	assert_float(totals.size.x).is_greater_equal(RecordsScreen.TOTALS_WIDTH)

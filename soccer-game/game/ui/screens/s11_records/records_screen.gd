@@ -16,13 +16,19 @@ const KICK_OFF_HEIGHT: float = 136.0
 const TAG_WIDTH: float = 136.0
 ## 下端からこの距離（px）以内までスクロールしたら次を足す
 const LOAD_MORE_MARGIN: float = 48.0
+const SIDE_MARGIN: int = 24
+## 縦の画面の左右の余白（screen-common.md §1.2）
+const PORTRAIT_SIDE_MARGIN: int = 16
 
 var _state: State = State.IDLE
 var _records: Array[MatchRecord] = []
 var _shown_count: int = 0
 
 var _header: ScreenHeader
-var _columns: HBoxContainer
+var _body: MarginContainer
+## 通算と一覧を並べる箱（横は左右・縦は上下。2026-11-29）
+var _columns: BoxContainer
+var _totals_card: Control
 var _totals: Dictionary = {}
 var _list: ScrollContainer
 var _rows: VBoxContainer
@@ -138,6 +144,15 @@ func _on_gate_finished(started: bool) -> void:
 	_state = State.BUSY if started else State.IDLE
 
 
+## 縦（2026-11-29）: 通算を上・一覧を下に積み、一覧が余った高さを受ける。左右の余白を詰める。
+func _apply_orientation(portrait: bool) -> void:
+	_columns.vertical = portrait
+	_totals_card.custom_minimum_size = Vector2.ZERO if portrait else Vector2(TOTALS_WIDTH, 0)
+	_list.size_flags_vertical = Control.SIZE_EXPAND_FILL if portrait else Control.SIZE_FILL
+	for side_name: String in ["left", "right"]:
+		_body.add_theme_constant_override("margin_" + side_name, PORTRAIT_SIDE_MARGIN if portrait else SIDE_MARGIN)
+
+
 func _on_scrolled(_value: float) -> void:
 	var bar: VScrollBar = _list.get_v_scroll_bar()
 	if bar.value + bar.page >= bar.max_value - LOAD_MORE_MARGIN:
@@ -185,15 +200,17 @@ func _build() -> void:
 	body.name = "Body"
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for side_name: String in ["left", "right", "bottom"]:
-		body.add_theme_constant_override("margin_" + side_name, 24)
+		body.add_theme_constant_override("margin_" + side_name, SIDE_MARGIN)
 	body.add_theme_constant_override("margin_top", 0)
 	layout.add_child(body)
+	_body = body
 
-	_columns = HBoxContainer.new()
+	_columns = BoxContainer.new()
 	_columns.name = "Columns"
 	_columns.add_theme_constant_override("separation", 24)
 	body.add_child(_columns)
-	_columns.add_child(_build_totals())
+	_totals_card = _build_totals()
+	_columns.add_child(_totals_card)
 	_list = ScrollContainer.new()
 	_list.name = "RecordList"
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL

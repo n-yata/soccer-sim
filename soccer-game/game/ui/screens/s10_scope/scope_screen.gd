@@ -6,11 +6,15 @@ extends AppScreen
 const HEADER_SCENE: PackedScene = preload("res://ui/common/screen_header.tscn")
 const LEAD_TITLE: String = "このゲームが表現していないこと"
 const LEAD_TEXT: String = "読み合いに集中できるよう、実際のサッカーの次の要素を単純化しています。"
+const SIDE_MARGIN: int = 24
+## 縦の画面の左右の余白（screen-common.md §1.2）
+const PORTRAIT_SIDE_MARGIN: int = 16
 
 var _header: ScreenHeader
 var _lead_title: Label
 var _lead_text: Label
 var _list: SimplificationList
+var _margin: MarginContainer
 
 
 func _init() -> void:
@@ -45,6 +49,13 @@ func _go_back() -> void:
 	App.request_screen(AppScreens.Id.S01_TITLE)
 
 
+## 縦（2026-11-29）: 左右の余白を詰め、一覧を1列にする（幅 720px に2列ではカードの文が細切れになる）。
+func _apply_orientation(portrait: bool) -> void:
+	for side_name: String in ["left", "right"]:
+		_margin.add_theme_constant_override("margin_" + side_name, PORTRAIT_SIDE_MARGIN if portrait else SIDE_MARGIN)
+	_list.set_portrait(portrait)
+
+
 func _build() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var layout := VBoxContainer.new()
@@ -64,8 +75,9 @@ func _build() -> void:
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for side_name: String in ["left", "right", "bottom", "top"]:
-		margin.add_theme_constant_override("margin_" + side_name, 24)
+		margin.add_theme_constant_override("margin_" + side_name, SIDE_MARGIN)
 	scroll.add_child(margin)
+	_margin = margin
 	var body := VBoxContainer.new()
 	body.name = "Body"
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL

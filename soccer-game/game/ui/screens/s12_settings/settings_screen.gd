@@ -5,6 +5,8 @@ class_name SettingsScreen
 extends AppScreen
 
 const HEADER_SCENE: PackedScene = preload("res://ui/common/screen_header.tscn")
+## 縦の画面の左右の余白（screen-common.md §1.2）
+const PORTRAIT_SIDE_MARGIN: int = 16
 
 var _header: ScreenHeader
 var _panel: SettingsPanel
@@ -49,6 +51,12 @@ func header() -> ScreenHeader:
 
 func _go_back() -> void:
 	App.request_screen(AppScreens.Id.S01_TITLE)
+
+
+## 縦（2026-11-29）: 設定の中身（横では幅 720px）を、左右に余白を空けて幅 720px の画面に収める。幅は縦の基準解像度から決める
+## （向きは MainShell が基準解像度を切り替える前に届くので、この時点の size はまだ前の向きの大きさ）。
+func _apply_orientation(portrait: bool) -> void:
+	_panel.fit_width(MainShell.PORTRAIT_SIZE.x - PORTRAIT_SIDE_MARGIN * 2 if portrait else SettingsPanel.WIDTH)
 
 
 func _build() -> void:
